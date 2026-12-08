@@ -59,8 +59,8 @@ Everything runs through hatch (environments are pip-compile locked in `requireme
 - Distribution: `hatch run distribution:check` (builds the package, runs `twine check`,
   and checks the wheel metadata so that neither HTTP client is a required dependency).
 - Workflows: `hatch run workflows:check` (zizmor, pinned in `pyproject.toml`). CI runs
-  it only on pull requests to `main` that change `.github/workflows/`. Without a token
-  zizmor skips its online audits, which CI runs, so check workflow changes with
+  it on every pull request to `main`. Without a token zizmor skips its online audits,
+  which CI runs, so check workflow changes with
   `GH_TOKEN=$(gh auth token) hatch run workflows:check`. Any finding fails CI; ask
   before suppressing one with `# zizmor: ignore[...]`.
 - `hatch run style:format` also reformats Python blocks in `README.md` and `docs/`.
