@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `gh attestation verify <file> --repo Midnighter/httpx-tenacity`; see "Verifying a
   release" in the README.
 
+### Fixed
+
+- `smart_wait` no longer raises a `ValueError` when the `Retry-After` header holds an
+  HTTP-date, which RFC 9110 allows besides a number of seconds. It waits until that
+  date, or not at all for a date in the past, and falls back to random exponential
+  backoff for a value that is neither a number nor a date.
+
 ### Security
 
 - The release workflow refuses a tag that points to a commit that is not on `main`,

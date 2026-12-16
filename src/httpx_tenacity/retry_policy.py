@@ -82,7 +82,8 @@ class SmartRetryPolicy(NamedTuple):
         min_wait_seconds: Minimum wait time between retries.
         exponent_base: The base for the exponential backoff.
         status_code: The response status code or codes whose header sets the wait.
-        header: The response header that holds the wait time in seconds.
+        header: The response header that holds the wait time, either in seconds or as
+            an HTTP-date.
 
     """
 

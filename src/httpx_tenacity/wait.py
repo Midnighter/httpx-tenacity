@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
@@ -31,6 +33,33 @@ if TYPE_CHECKING:  # pragma: no cover
     from httpx_tenacity._types import Response
 
 
+def _retry_after_seconds(value: str) -> float | None:
+    """
+    Convert a `Retry-After` style header value to seconds from now.
+
+    Args:
+        value: Either a number of seconds or an HTTP-date.
+
+    Returns:
+        The number of seconds to wait, which is 0 for a date in the past, or None
+        when the value is neither a number nor a date.
+
+    """
+    try:
+        return float(value)
+    except ValueError:
+        pass
+    try:
+        date = parsedate_to_datetime(value)
+    except ValueError:
+        return None
+    # HTTP-dates are always UTC, but the obsolete asctime form has no zone and
+    # yields a naive datetime.
+    if date.tzinfo is None:
+        date = date.replace(tzinfo=UTC)
+    return max(0.0, (date - datetime.now(UTC)).total_seconds())
+
+
 # We follow tenacity's convention here to use lower snake-case class names for the wait
 # strategies.
 class smart_wait(wait_random_exponential):  # noqa: N801
@@ -40,7 +69,9 @@ class smart_wait(wait_random_exponential):  # noqa: N801
     This strategy first checks HTTP responses for an expected status code (by
     default 429) that indicates that the server is busy. If the status code
     matches, it checks the response header (by default  'Retry-After') for a
-    wait time indication. Otherwise, it uses random exponential backoff.
+    wait time indication, which is either a number of seconds or an HTTP-date
+    (a date in the past means no wait). Otherwise, including when the header
+    value is neither a number nor a date, it uses random exponential backoff.
 
     """
 
@@ -83,16 +114,20 @@ class smart_wait(wait_random_exponential):  # noqa: N801
         When we have a successful outcome, i.e., we received an HTTP response
         without encountering an exception, and the HTTP status code of the
         response matches the specified status code, check if the response header
-        indicates a wait time; otherwise use the random exponential strategy to
-        determine the wait time.
+        indicates a wait time, as seconds or as an HTTP-date; otherwise use the
+        random exponential strategy to determine the wait time.
 
         """
         if retry_state.outcome and not retry_state.outcome.failed:
-            response: Response = retry_state.outcome.result()
-            if (
-                self._check(response.status_code)
-                and (wait := response.headers.get(self._header)) is not None
-            ):
-                return float(wait)
+            wait = self._header_wait(retry_state.outcome.result())
+            if wait is not None:
+                return wait
 
         return super().__call__(retry_state=retry_state)
+
+    def _header_wait(self, response: Response) -> float | None:
+        """Return the wait time that the response header asks for, if any."""
+        if not self._check(response.status_code):
+            return None
+        value = response.headers.get(self._header)
+        return None if value is None else _retry_after_seconds(value)

@@ -17,8 +17,10 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+import pytest
 import tenacity
 
 from httpx_tenacity.wait import smart_wait
@@ -61,3 +63,74 @@ def test_smart_wait_without_retry_after_header(http: HTTPBackend):
 
     assert min(result) >= 0
     assert max(result) <= 60
+
+
+def _retry_after_state(http: HTTPBackend, value: str) -> tenacity.RetryCallState:
+    """Create a retry state whose response asks to retry after the given value."""
+    state = tenacity.RetryCallState(
+        tenacity.Retrying(),
+        fn=None,
+        args=None,
+        kwargs=None,
+    )
+    state.set_result(
+        http.client.Response(
+            status_code=http.client.codes.TOO_MANY_REQUESTS,
+            headers={"Retry-After": value},
+        ),
+    )
+    return state
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "Wed, 21 Oct 2015 07:28:00 GMT",
+        "Wednesday, 21-Oct-15 07:28:00 GMT",
+        "Wed Oct 21 07:28:00 2015",
+    ],
+)
+def test_smart_wait_with_retry_after_date_in_the_past(http: HTTPBackend, value: str):
+    """Test that a Retry-After date in the past results in no wait."""
+    strategy = smart_wait()
+
+    assert strategy(_retry_after_state(http, value)) == 0.0
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        # IMF-fixdate.
+        "Sat, 01 Jan 2050 00:00:00 GMT",
+        # Obsolete RFC 850 form.
+        "Saturday, 01-Jan-50 00:00:00 GMT",
+        # Obsolete asctime form, which parses to a naive datetime.
+        "Sat Jan  1 00:00:00 2050",
+    ],
+)
+def test_smart_wait_with_retry_after_date_in_the_future(
+    http: HTTPBackend,
+    value: str,
+):
+    """Test that a Retry-After date is converted to seconds from now in UTC."""
+    strategy = smart_wait()
+
+    before = (datetime(2050, 1, 1, tzinfo=UTC) - datetime.now(UTC)).total_seconds()
+    result = strategy(_retry_after_state(http, value))
+    after = (datetime(2050, 1, 1, tzinfo=UTC) - datetime.now(UTC)).total_seconds()
+
+    assert after <= result <= before
+
+
+@pytest.mark.parametrize("value", ["soon", "", "Wed, 99 Foo 2015 07:28:00 GMT"])
+def test_smart_wait_with_unparsable_retry_after_header(
+    http: HTTPBackend,
+    value: str,
+):
+    """Test that an unparsable Retry-After value falls back to random backoff."""
+    strategy = smart_wait(min=0, max=60)
+    result = [strategy(_retry_after_state(http, value)) for _ in range(100)]
+
+    assert min(result) >= 0
+    assert max(result) <= 60
+    assert len(set(result)) > 1
