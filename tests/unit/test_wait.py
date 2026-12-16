@@ -65,7 +65,11 @@ def test_smart_wait_without_retry_after_header(http: HTTPBackend):
     assert max(result) <= 60
 
 
-def _retry_after_state(http: HTTPBackend, value: str) -> tenacity.RetryCallState:
+def _retry_after_state(
+    http: HTTPBackend,
+    value: str,
+    date: str | None = None,
+) -> tenacity.RetryCallState:
     """Create a retry state whose response asks to retry after the given value."""
     state = tenacity.RetryCallState(
         tenacity.Retrying(),
@@ -73,10 +77,13 @@ def _retry_after_state(http: HTTPBackend, value: str) -> tenacity.RetryCallState
         args=None,
         kwargs=None,
     )
+    headers = {"Retry-After": value}
+    if date is not None:
+        headers["Date"] = date
     state.set_result(
         http.client.Response(
             status_code=http.client.codes.TOO_MANY_REQUESTS,
-            headers={"Retry-After": value},
+            headers=headers,
         ),
     )
     return state
@@ -120,6 +127,62 @@ def test_smart_wait_with_retry_after_date_in_the_future(
     after = (datetime(2050, 1, 1, tzinfo=UTC) - datetime.now(UTC)).total_seconds()
 
     assert after <= result <= before
+
+
+@pytest.mark.parametrize(
+    ("value", "date"),
+    [
+        # Both dates lie in the past, so the client's clock would give no wait.
+        ("Wed, 21 Oct 2015 07:30:00 GMT", "Wed, 21 Oct 2015 07:28:00 GMT"),
+        ("Wed Oct 21 07:30:00 2015", "Wednesday, 21-Oct-15 07:28:00 GMT"),
+        # Both dates lie in the future, so the client's clock would give decades.
+        ("Sat, 01 Jan 2050 00:02:00 GMT", "Sat, 01 Jan 2050 00:00:00 GMT"),
+    ],
+)
+def test_smart_wait_measures_retry_after_date_from_date_header(
+    http: HTTPBackend,
+    value: str,
+    date: str,
+):
+    """Test that a Retry-After date is measured from the response's Date header."""
+    strategy = smart_wait()
+
+    assert strategy(_retry_after_state(http, value, date)) == 120.0
+
+
+def test_smart_wait_with_retry_after_date_before_date_header(http: HTTPBackend):
+    """Test that a Retry-After date before the Date header results in no wait."""
+    strategy = smart_wait()
+    state = _retry_after_state(
+        http,
+        "Sat, 01 Jan 2050 00:00:00 GMT",
+        "Sat, 01 Jan 2050 00:02:00 GMT",
+    )
+
+    assert strategy(state) == 0.0
+
+
+def test_smart_wait_ignores_unparsable_date_header(http: HTTPBackend):
+    """Test that an unparsable Date header falls back to the client's clock."""
+    strategy = smart_wait()
+
+    before = (datetime(2050, 1, 1, tzinfo=UTC) - datetime.now(UTC)).total_seconds()
+    result = strategy(
+        _retry_after_state(http, "Sat, 01 Jan 2050 00:00:00 GMT", "yesterday"),
+    )
+    after = (datetime(2050, 1, 1, tzinfo=UTC) - datetime.now(UTC)).total_seconds()
+
+    assert after <= result <= before
+
+
+def test_smart_wait_with_retry_after_seconds_ignores_date_header(http: HTTPBackend):
+    """Test that a Retry-After number of seconds does not depend on the Date header."""
+    strategy = smart_wait()
+
+    assert (
+        strategy(_retry_after_state(http, "30", "Wed, 21 Oct 2015 07:28:00 GMT"))
+        == 30.0
+    )
 
 
 @pytest.mark.parametrize("value", ["soon", "", "Wed, 99 Foo 2015 07:28:00 GMT"])

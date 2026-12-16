@@ -33,12 +33,26 @@ if TYPE_CHECKING:  # pragma: no cover
     from httpx_tenacity._types import Response
 
 
-def _retry_after_seconds(value: str) -> float | None:
+def _parse_http_date(value: str) -> datetime | None:
+    """Parse an HTTP-date into an aware datetime, or return None if it is not one."""
+    try:
+        date = parsedate_to_datetime(value)
+    except ValueError:
+        return None
+    # HTTP-dates are always UTC, but the obsolete asctime form has no zone and
+    # yields a naive datetime.
+    return date.replace(tzinfo=UTC) if date.tzinfo is None else date
+
+
+def _retry_after_seconds(value: str, sent: str | None) -> float | None:
     """
-    Convert a `Retry-After` style header value to seconds from now.
+    Convert a `Retry-After` style header value to seconds.
 
     Args:
         value: Either a number of seconds or an HTTP-date.
+        sent: The response's `Date` header, if any. A date in `value` is measured
+            from it, so that the wait depends only on the server's clock. Without
+            a valid `Date` header, the date is measured from the client's clock.
 
     Returns:
         The number of seconds to wait, which is 0 for a date in the past, or None
@@ -49,15 +63,11 @@ def _retry_after_seconds(value: str) -> float | None:
         return float(value)
     except ValueError:
         pass
-    try:
-        date = parsedate_to_datetime(value)
-    except ValueError:
+    date = _parse_http_date(value)
+    if date is None:
         return None
-    # HTTP-dates are always UTC, but the obsolete asctime form has no zone and
-    # yields a naive datetime.
-    if date.tzinfo is None:
-        date = date.replace(tzinfo=UTC)
-    return max(0.0, (date - datetime.now(UTC)).total_seconds())
+    now = (None if sent is None else _parse_http_date(sent)) or datetime.now(UTC)
+    return max(0.0, (date - now).total_seconds())
 
 
 # We follow tenacity's convention here to use lower snake-case class names for the wait
@@ -69,9 +79,11 @@ class smart_wait(wait_random_exponential):  # noqa: N801
     This strategy first checks HTTP responses for an expected status code (by
     default 429) that indicates that the server is busy. If the status code
     matches, it checks the response header (by default  'Retry-After') for a
-    wait time indication, which is either a number of seconds or an HTTP-date
-    (a date in the past means no wait). Otherwise, including when the header
-    value is neither a number nor a date, it uses random exponential backoff.
+    wait time indication, which is either a number of seconds or an HTTP-date.
+    A date is measured from the response's 'Date' header, or from the client's
+    clock when that header is missing or invalid, and a date in the past means
+    no wait. Otherwise, including when the header value is neither a number nor
+    a date, it uses random exponential backoff.
 
     """
 
@@ -130,4 +142,6 @@ class smart_wait(wait_random_exponential):  # noqa: N801
         if not self._check(response.status_code):
             return None
         value = response.headers.get(self._header)
-        return None if value is None else _retry_after_seconds(value)
+        if value is None:
+            return None
+        return _retry_after_seconds(value, response.headers.get("Date"))

@@ -83,7 +83,7 @@ class SmartRetryPolicy(NamedTuple):
         exponent_base: The base for the exponential backoff.
         status_code: The response status code or codes whose header sets the wait.
         header: The response header that holds the wait time, either in seconds or as
-            an HTTP-date.
+            an HTTP-date, which is measured from the response's `Date` header.
 
     """
 
