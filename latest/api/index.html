@@ -29,7 +29,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.5">
+      <meta name="generator" content="zensical-0.1.6">
     
     
       
@@ -40,7 +40,7 @@
       
         
       
-      <link rel="stylesheet" href="../assets/stylesheets/classic/main.0006804e.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/classic/main.616b03a6.min.css">
       
         
           
@@ -65,7 +65,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -2814,7 +2814,8 @@ expected status codes, and otherwise uses random exponential backoff.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The response header that holds the wait time in seconds.</p>
+                <p>The response header that holds the wait time, either in seconds or as
+an HTTP-date, which is measured from the response's <code>Date</code> header.</p>
               </div>
             </td>
           </tr>
@@ -3181,7 +3182,11 @@ modules:</p>
 <p>This strategy first checks HTTP responses for an expected status code (by
 default 429) that indicates that the server is busy. If the status code
 matches, it checks the response header (by default  'Retry-After') for a
-wait time indication. Otherwise, it uses random exponential backoff.</p>
+wait time indication, which is either a number of seconds or an HTTP-date.
+A date is measured from the response's 'Date' header, or from the client's
+clock when that header is missing or invalid, and a date in the past means
+no wait. Otherwise, including when the header value is neither a number nor
+a date, it uses random exponential backoff.</p>
 
 
 
@@ -3219,8 +3224,8 @@ wait time indication. Otherwise, it uses random exponential backoff.</p>
 <p>When we have a successful outcome, i.e., we received an HTTP response
 without encountering an exception, and the HTTP status code of the
 response matches the specified status code, check if the response header
-indicates a wait time; otherwise use the random exponential strategy to
-determine the wait time.</p>
+indicates a wait time, as seconds or as an HTTP-date; otherwise use the
+random exponential strategy to determine the wait time.</p>
 
 
     </div>
@@ -5114,7 +5119,7 @@ instead of the default one.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.annotate","navigation.indexes","navigation.instant","navigation.tracking","navigation.top"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"default":"stable","provider":"mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
       
       
     
