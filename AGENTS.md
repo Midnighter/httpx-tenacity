@@ -29,10 +29,12 @@ dependency; each HTTP client is an optional extra (`httpx-tenacity[httpx]`,
 - `tests/documentation`: runs every Python block in `README.md` and `docs/**/*.md`.
 - `tests/pyodide`: Pyodide compatibility, run by the Pyodide workflows in CI.
 - `docs/`: Zensical site (configured in `zensical.toml`, navigation in `.nav.yml` files)
-  with tutorial, API reference and ADRs in `docs/adr/`
-  (ADR001-ADR004: retrying via tenacity; composition over inheritance; the retry policy
-  protocol; one integration per HTTP client). Record significant design decisions as a
-  new ADR with the `adr` skill and link it in `docs/adr/index.md`.
+  laid out by the four Diátaxis parts: `tutorial.md` (a lesson), `how-to/` (one task
+  per page), `explanation.md` and `api.md` (reference). `index.md` holds the
+  introduction and installation. The ADRs are in `docs/adr/` (ADR001-ADR004: retrying
+  via tenacity; composition over inheritance; the retry policy protocol; one
+  integration per HTTP client). Record significant design decisions as a new ADR with
+  the `adr` skill and link it in `docs/adr/index.md`.
 - Use the `diataxis` skill when writing or restructuring the docs (tutorial, how-to
   guides, explanation, reference).
 - `docs/api.md` lists the public classes explicitly; add new public symbols there and
@@ -136,12 +138,14 @@ Everything runs through hatch (environments are pip-compile locked in `requireme
   that restates its imports; `tests/documentation` executes each one against mock
   transports.
 - Async examples define `async def main()` and end with `anyio.run(main)`.
-- `docs/index.md` and `docs/tutorial.md` show each example in `=== "HTTPX"` and
-  `=== "HTTPX2"` tabs. `README.md` has an HTTPX example only and describes HTTPX2 in
-  prose, because GitHub does not render tabs.
+- `docs/index.md`, `docs/tutorial.md` and the how-to guides with client examples show
+  each example in `=== "HTTPX"` and `=== "HTTPX2"` tabs. `README.md` has an HTTPX
+  example only and describes HTTPX2 in prose, because GitHub does not render tabs.
+- List each new how-to page with client examples in `BACKENDS_PER_DOCUMENT` in
+  `tests/documentation/test_documentation.py`, which checks that it shows both clients.
 - Zensical silently ignores MkDocs plugins it does not support, even with `--strict`
   ("No issues found"). Check its supported plugins before adding one; navigation lives
-  in `docs/.nav.yml` and `docs/adr/.nav.yml`.
+  in `docs/.nav.yml`, `docs/how-to/.nav.yml` and `docs/adr/.nav.yml`.
 
 ## CI workflows
 
