@@ -33,6 +33,8 @@ dependency; each HTTP client is an optional extra (`httpx-tenacity[httpx]`,
   (ADR001-ADR004: retrying via tenacity; composition over inheritance; the retry policy
   protocol; one integration per HTTP client). Record significant design decisions as a
   new ADR with the `adr` skill and link it in `docs/adr/index.md`.
+- Use the `diataxis` skill when writing or restructuring the docs (tutorial, how-to
+  guides, explanation, reference).
 - `docs/api.md` lists the public classes explicitly; add new public symbols there and
   export them from the integration package or the root core, as appropriate.
 - `CHANGELOG.md`: Keep a Changelog format; add user-visible changes under `[Unreleased]`.
