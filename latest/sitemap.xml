@@ -22,6 +22,36 @@
         <loc>https://midnighter.github.io/httpx-tenacity/latest/api/</loc>
       </url>
       <url>
+        <loc>https://midnighter.github.io/httpx-tenacity/latest/explanation/</loc>
+      </url>
+      <url>
+        <loc>https://midnighter.github.io/httpx-tenacity/latest/how-to/configure-retries/</loc>
+      </url>
+      <url>
+        <loc>https://midnighter.github.io/httpx-tenacity/latest/how-to/configure-the-transport/</loc>
+      </url>
+      <url>
+        <loc>https://midnighter.github.io/httpx-tenacity/latest/how-to/migrate-from-0.2/</loc>
+      </url>
+      <url>
+        <loc>https://midnighter.github.io/httpx-tenacity/latest/how-to/monitor-retries/</loc>
+      </url>
+      <url>
+        <loc>https://midnighter.github.io/httpx-tenacity/latest/how-to/retry-concurrent-requests/</loc>
+      </url>
+      <url>
+        <loc>https://midnighter.github.io/httpx-tenacity/latest/how-to/use-both-clients/</loc>
+      </url>
+      <url>
+        <loc>https://midnighter.github.io/httpx-tenacity/latest/how-to/use-tenacity-directly/</loc>
+      </url>
+      <url>
+        <loc>https://midnighter.github.io/httpx-tenacity/latest/how-to/verify-a-release/</loc>
+      </url>
+      <url>
+        <loc>https://midnighter.github.io/httpx-tenacity/latest/how-to/write-a-retry-policy/</loc>
+      </url>
+      <url>
         <loc>https://midnighter.github.io/httpx-tenacity/latest/tutorial/</loc>
       </url>
 </urlset>
