@@ -1,9 +1,8 @@
 # About retry behavior
 
-httpx-tenacity adds retries to an HTTP client by wrapping one of its transports. This
-page explains what the wrapper retries, how it decides how long to wait, what you see
-when it gives up, and which parts you can replace. Knowing this helps you judge
-whether the defaults suit your service and where to change them.
+httpx-tenacity adds retries to an HTTP client by wrapping one of its transports. Knowing
+what the wrapper retries and how long it waits helps you judge whether the defaults suit
+your service.
 
 ## Retries live in the transport
 
@@ -36,21 +35,19 @@ library is split this way.
 
 ## What triggers a retry
 
-The default policy retries in two situations.
+The default policy retries when the client raises its request error or when the server
+answers with a status that signals a temporary problem. For request errors, each
+transport passes its own client's `RequestError` to the policy, so `httpx.RequestError`
+triggers retries in the HTTPX transports and `httpx2.RequestError` in the HTTPX2
+transports. The two are unrelated classes, and a transport does not retry the other
+client's error. The error covers failures such as refused connections, DNS failures and
+timeouts. Any other exception passes through at once.
 
-**The client raises its request error.** Each transport passes its own client's
-`RequestError` to the policy, so `httpx.RequestError` triggers retries in the HTTPX
-transports and `httpx2.RequestError` in the HTTPX2 transports. The two are unrelated
-classes, and a transport does not retry the other client's error. The error covers
-failures such as refused connections, DNS failures and timeouts. Any other exception
-passes through at once.
-
-**The server answers with a status that signals trouble.** A response with a status
-code from 500 to 599, or 429 (Too Many Requests), is retried. Every other response is
-returned to the caller at once, including client errors such as 404 and
-redirects. A 4xx status says something is wrong with the request itself, and sending
-the same request again would not change the answer. The 429 case is the exception,
-because it says the request is fine and the server is asking for patience.
+For responses, the policy retries status codes from 500 to 599 and 429 (Too Many
+Requests), and returns every other response to the caller at once, including redirects
+and client errors such as 404. A 4xx status means the request itself is wrong, so
+sending it again would get the same answer. 429 is the exception: the request is fine,
+but the server wants the client to slow down.
 
 The policy does not look at the HTTP method. A read timeout can happen after the
 server has started to act on a request, so a retried `POST` may reach the server more
@@ -94,32 +91,32 @@ exhausted retries.
 The policy builds a [`smart_wait`][httpx_tenacity.wait.smart_wait] strategy, which
 chooses between two sources for the pause before the next attempt.
 
-When the response has a status code listed in the policy's `status_code` and carries
-the header named by its `header`, the header decides. By default `status_code` is 429
-only and `header` is `Retry-After`. The server knows best when it will be ready, so
-its guidance wins, and `max_wait_seconds` does not cap it: when the server asks for an
-hour, the transport waits an hour. The value is either a number of seconds or an
-HTTP-date. A date is measured from the response's `Date` header, so both timestamps
-come from the server's clock and a wrong clock on the client does not change the
-wait. Only when `Date` is missing or invalid does the transport fall back to its own
-clock. A date in the past means no wait, and a value that is neither a number nor a
-date falls back to the backoff described next. Add more codes to `status_code`, for
-example `(429, 503)`, when your service also sends the header with other statuses. A
-503 with a `Retry-After` header is ignored under the defaults.
+When the response has a status code listed in the policy's `status_code` and carries the
+header named by its `header`, the header decides. By default `status_code` is 429 only
+and `header` is `Retry-After`. The server knows when it will be ready, so the transport
+follows the header, and `max_wait_seconds` does not cap it: when the server asks for an
+hour, the transport waits an hour. Add more codes to `status_code`, for example
+`(429, 503)`, when your service also sends the header with other statuses; under the
+defaults, a 503 with a `Retry-After` header falls back to backoff.
 
-In every other case, including request errors, the wait uses random exponential
-backoff. The window for the pause grows with each attempt, from `multiplier` times
-`exponent_base` to the power of the attempt number minus one, up to
-`max_wait_seconds`. With the defaults that is 1, 2, 4 and 8 seconds for the first four
-retries. The actual pause is a random point between `min_wait_seconds` and the top of
-that window. The randomness is deliberate: when many clients fail at the same moment,
-for example because a server restarted, fixed delays would make them all come back
-together and cause the next overload. Spreading the retries gives the server room to
-recover. The method is known as exponential backoff with full jitter.
+The header holds either a number of seconds or an HTTP-date. The transport measures a
+date from the response's `Date` header, so both timestamps come from the server's clock
+and a wrong clock on the client does not change the wait. It uses its own clock only
+when `Date` is missing or invalid. A date in the past means no wait, and a value that is
+neither a number nor a date falls back to backoff.
+
+In every other case, including request errors, the wait uses random exponential backoff.
+The window for the pause grows with each attempt, from `multiplier` times
+`exponent_base` to the power of the attempt number minus one, up to `max_wait_seconds`.
+With the defaults that is 1, 2, 4 and 8 seconds for the first four retries. The actual
+pause is a random point between `min_wait_seconds` and the top of that window. When many
+clients fail at the same moment, for example because a server restarted, fixed delays
+would bring them all back together and overload the server again; random delays spread
+them out. This method is called exponential backoff with full jitter.
 
 Each pause is logged at DEBUG level to the transport's own logger, named after its
-module, such as `httpx_tenacity.httpx.tenacious_transport`. The two clients log under
-different names, so their retries are distinguishable.
+module, such as `httpx_tenacity.httpx.tenacious_transport`, so the retries of the two
+clients appear under different names.
 
 ## The retry policy decides, the transport applies
 
@@ -130,12 +127,12 @@ the `policy` argument of `create()` selects it. Without one, `create()` uses
 described above: the number of attempts, the backoff parameters, and the `status_code`
 and `header` that let a response set the wait.
 
-The transport calls the policy with three things it knows and the user should not
-have to supply: the retrying class that matches its mode (synchronous or
-asynchronous), its client's request error, and its logger. This is why one policy
-object configures the transports of both integrations, and why it cannot be paired
-with the wrong client. [ADR003](adr/adr003-configure-retries-with-a-retry-policy-protocol.md)
-records the alternatives that were considered.
+The transport calls the policy with what it knows and you should not have to supply: the
+retrying class for its mode (synchronous or asynchronous), its client's request error
+and its logger. That is why one policy object configures the transports of both
+integrations and cannot be paired with the wrong client.
+[ADR003](adr/adr003-configure-retries-with-a-retry-policy-protocol.md) records the
+alternatives that were considered.
 
 ## Why the transport wraps another transport
 
@@ -164,8 +161,8 @@ and the retry primitives of tenacity. It does not reimplement stop conditions, w
 strategies or logging hooks. [ADR001](adr/adr001-adopt-tenacity-for-retrying.md)
 explains why the library builds on tenacity.
 
-The adapter leaves a way out. A transport's constructor takes a ready-made
-`tenacity.Retrying` or `tenacity.AsyncRetrying` instance and an inner transport, so
-you can bypass `create()` and the policy and use everything tenacity offers. The
-other end of the range is a custom policy, which keeps `create()` and the transport's
-supply of the retrying class, request error and logger, and replaces only the rules.
+A transport's constructor takes a ready-made `tenacity.Retrying` or
+`tenacity.AsyncRetrying` instance and an inner transport, so you can bypass `create()`
+and the policy and use everything tenacity offers. A custom policy changes less: it
+keeps `create()` and the retrying class, request error and logger that the transport
+supplies, and replaces only the rules.

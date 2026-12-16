@@ -1,12 +1,8 @@
 # How-To Verify a Release?
 
-Use this guide to check that a release you downloaded from PyPI was built by this
-repository's release workflow.
-
-Each release attests that its wheel and source distribution were built by this
-repository's release workflow from a commit on `main`. Download a distribution from
-PyPI and check it with the [GitHub CLI](https://cli.github.com/), with `VERSION` set to
-the release you want to check:
+Each release attests that this repository's release workflow built its wheel and source
+distribution from a commit on `main`. To check a file from PyPI, download it and verify
+it with the [GitHub CLI](https://cli.github.com/), with `VERSION` set to the release:
 
 ```sh
 pip download --no-deps --only-binary :all: "httpx-tenacity==${VERSION}"

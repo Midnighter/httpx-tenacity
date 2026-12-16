@@ -1,13 +1,9 @@
 # How-To Use Tenacity Directly?
 
-Use this guide to build the transport from your own tenacity `Retrying` instance instead
-of a retry policy.
-
-For full control over retry behavior, provide a custom tenacity
-`Retrying` instance together with the transport that handles the requests. In that
-case, you decide what to retry, so use the `RequestError` of the selected client:
-`httpx.RequestError` is not a subclass of `httpx2.RequestError`, and the other way
-around.
+For full control, skip `create()` and the policy, and pass your own tenacity `Retrying`
+instance to the transport's constructor together with the transport that sends the
+requests. You then decide what to retry, so use the `RequestError` of your client:
+`httpx.RequestError` and `httpx2.RequestError` are unrelated classes.
 
 === "HTTPX"
 

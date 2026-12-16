@@ -1,14 +1,12 @@
 # How-To Pass Transport Configuration?
 
-Use this guide to set connection options, such as SSL verification or connection limits,
-on the transport that sends the requests.
-
-Additional keyword arguments are passed to the underlying transport of the selected
-client. The accepted keywords are described by
+To set connection options such as SSL verification or connection limits, pass them to
+`create()` as keyword arguments. The transport hands them to the `HTTPTransport` of its
+client. The accepted keywords are listed in
 [`HTTPXHTTPTransportKeywordArguments`][httpx_tenacity.httpx.HTTPXHTTPTransportKeywordArguments]
 and
 [`HTTPX2HTTPTransportKeywordArguments`][httpx_tenacity.httpx2.HTTPX2HTTPTransportKeywordArguments].
-Types such as `Limits` and `Proxy` must come from the selected client.
+Types such as `Limits` and `Proxy` must come from the same client.
 
 === "HTTPX"
 

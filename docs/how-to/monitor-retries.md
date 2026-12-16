@@ -1,8 +1,6 @@
 # How-To Monitor Retries?
 
-Use this guide to see when the transports retry a request.
-
-Retries are logged at DEBUG level. Enable debug logging to see retry activity:
+The transports log each retry at DEBUG level. Enable debug logging to see them:
 
 ```python
 import logging

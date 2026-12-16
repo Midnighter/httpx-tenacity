@@ -79,8 +79,8 @@ You should see:
 200
 ```
 
-The server answered on the first attempt, so nothing was retried. Notice that the
-client is a normal one. No other code needs to know about the retry layer.
+The server answered on the first attempt, so nothing was retried. The client is an
+ordinary one, and no other code needs to know about the retry layer.
 `TenaciousTransport.create()` wraps the transport that handles the requests, here our
 stand-in server, and the `with` statement closes the client when we are done.
 
@@ -155,8 +155,8 @@ You should see:
 The server answered 3 times
 ```
 
-Notice what happened. We asked once, and the server failed twice, but our code got a
-200 response. The transport retried the request twice behind the scenes. The default
+We asked once and the server failed twice, yet our code got a 200 response. The
+transport retried the request twice behind the scenes. The default
 [`SmartRetryPolicy`][httpx_tenacity.SmartRetryPolicy] retries server errors (HTTP 5xx)
 and 429 Too Many Requests responses.
 
@@ -252,7 +252,7 @@ backoff is random:
     The server answered 3 times
     ```
 
-Notice the two `Retrying` lines. Each one names the call that is retried, here the
+Look at the two `Retrying` lines. Each one names the call that is retried, here the
 `handle_request` method of our stand-in server, says that a response with status 503
 came back, and says how long the transport waits before it asks again. The `INFO` line
 comes from the HTTP client itself and appears only once, after the request finally
@@ -348,16 +348,15 @@ You should see something like:
     All retry attempts exhausted
     ```
 
-Notice that there is only one `Retrying` line this time. The second attempt was the
-last one, so the transport had nothing left to wait for. Instead, tenacity raised
-`RetryError` to tell your code that the request could not be completed.
+This time there is only one `Retrying` line. The second attempt was the last one, so the
+transport had nothing left to wait for, and tenacity raised `RetryError` to tell your
+code that the request could not be completed.
 
 ## What you've built
 
-You created a client that retries a failing server on its own, and you saw both
-endings: the request that succeeded after two retries and the one that gave up. The
-retry layer stays out of your way. You use the client exactly as you would use one
-without httpx-tenacity.
+You created a client that retries a failing server on its own, and you saw both endings:
+a request that succeeded after two retries and one that gave up. Apart from the
+transport you pass in, you use the client exactly as you would without httpx-tenacity.
 
 ## Next steps
 

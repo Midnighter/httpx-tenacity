@@ -1,12 +1,10 @@
 # How-To Use Both Clients Together?
 
-Use this guide to run the HTTPX and the HTTPX2 integration in the same process.
-
-You can install both extras, `httpx-tenacity[httpx,httpx2]`, and use both integrations
-in the same process. The policy is independent of the HTTP client, so you may even share
-one policy between them. The HTTP objects, however, are **not interchangeable**: an
-`httpx_tenacity.httpx` transport cannot be used with an `httpx2.Client`, and an
-`httpx_tenacity.httpx2` transport cannot be used with an `httpx.Client`.
+Install both extras, `httpx-tenacity[httpx,httpx2]`, to use both integrations in one
+process. A policy does not depend on the HTTP client, so both integrations can share
+one. Transports cannot be shared: an `httpx_tenacity.httpx` transport does not work with
+an `httpx2.Client`, and an `httpx_tenacity.httpx2` transport does not work with an
+`httpx.Client`.
 
 ```python
 import httpx

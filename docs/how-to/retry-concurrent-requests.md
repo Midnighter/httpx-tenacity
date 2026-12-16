@@ -1,10 +1,8 @@
 # How-To Retry Concurrent Requests?
 
-Use this guide to retry many requests at once with the asynchronous transport.
-
-The asynchronous transport takes the same policy and transport configuration as the
-synchronous one. Retrying also works with concurrent requests over the same transport
-instance.
+The asynchronous transport takes the same policy and transport options as the
+synchronous one. One transport instance can retry many concurrent requests, because each
+request gets its own retry state:
 
 === "HTTPX"
 

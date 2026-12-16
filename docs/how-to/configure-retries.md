@@ -1,9 +1,7 @@
 # How-To Configure Retry Behavior?
 
-Use this guide to change how many times a request is retried and how long the transport
-waits between attempts.
-
-Pass a configured policy when creating the transport:
+To change how many times a request is retried and how long the transport waits between
+attempts, pass a configured policy to `create()`:
 
 === "HTTPX"
 
@@ -47,6 +45,6 @@ Pass a configured policy when creating the transport:
     client = httpx2.Client(transport=transport)
     ```
 
-A policy does not depend on the HTTP client. The same
-[`SmartRetryPolicy`][httpx_tenacity.SmartRetryPolicy] works with the synchronous and the
-asynchronous transport of both HTTPX and HTTPX2.
+A policy does not depend on the HTTP client, so the same
+[`SmartRetryPolicy`][httpx_tenacity.SmartRetryPolicy] works with the synchronous and
+asynchronous transports of HTTPX and HTTPX2.

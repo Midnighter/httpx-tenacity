@@ -1,12 +1,10 @@
 # How-To Write a Retry Policy?
 
-Use this guide to replace the default retry behavior with your own policy.
-
-Any object with a `create()` method that matches the
-[`RetryPolicy`][httpx_tenacity.RetryPolicy] protocol can replace the default
-policy. The transport calls it with the tenacity retrying class it needs, its
-HTTP client's request error, and its logger. Because the transport passes its own
-client's `RequestError`, one policy serves the transports of both clients:
+To replace the default retry behavior, pass any object whose `create()` method matches
+the [`RetryPolicy`][httpx_tenacity.RetryPolicy] protocol. The transport calls it with
+the tenacity retrying class it needs, its HTTP client's request error and its logger.
+Each transport passes its own client's `RequestError`, so one policy serves the
+transports of both clients:
 
 === "HTTPX"
 
