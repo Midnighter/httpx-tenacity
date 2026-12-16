@@ -68,6 +68,11 @@ BACKENDS_PER_DOCUMENT = {
     "README.md": {"httpx"},
     "docs/index.md": {"httpx", "httpx2"},
     "docs/tutorial.md": {"httpx", "httpx2"},
+    "docs/how-to/configure-retries.md": {"httpx", "httpx2"},
+    "docs/how-to/configure-the-transport.md": {"httpx", "httpx2"},
+    "docs/how-to/write-a-retry-policy.md": {"httpx", "httpx2"},
+    "docs/how-to/use-tenacity-directly.md": {"httpx", "httpx2"},
+    "docs/how-to/retry-concurrent-requests.md": {"httpx", "httpx2"},
 }
 # `httpx2?` followed by a word boundary matches `httpx2` whole, so that an `httpx2`
 # import is never mistaken for `httpx`, and `httpx_tenacity` itself does not match.

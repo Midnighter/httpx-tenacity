@@ -51,48 +51,9 @@ client and work with the transports of both integrations.
     response = client.get("https://api.example.com/data")
     ```
 
-The [tutorial](tutorial.md) shows more examples, including the asynchronous
-transports.
-
-### Migrating from <0.3
-
-The transports moved out of the package root and `httpx` is no longer a required
-dependency. Install `httpx-tenacity[httpx]` instead of `httpx-tenacity` and change your
-imports. `RetryPolicy`, `SmartRetryPolicy`, and `RetryingT` keep their import paths.
-
-```diff
--from httpx_tenacity import TenaciousTransport
-+from httpx_tenacity.httpx import TenaciousTransport
-```
-
-The same applies to `AsyncTenaciousTransport` and
-`HTTPXHTTPTransportKeywordArguments`. For HTTPX2, import them from
-`httpx_tenacity.httpx2` instead.
-
-Additionally, `create()` takes a `policy` instead of the `max_attempts`, `multiplier`,
-`max_wait_seconds`, `min_wait_seconds`, and `exponent_base` arguments.
-
-```diff
--transport = TenaciousTransport.create(max_attempts=3)
-+transport = TenaciousTransport.create(policy=SmartRetryPolicy(max_attempts=3))
-```
-
-### Verifying a release
-
-Each release attests that its wheel and source distribution were built by this
-repository's release workflow from a commit on `main`. Download a distribution from
-PyPI and check it with the [GitHub CLI](https://cli.github.com/), with `VERSION` set to
-the release you want to check:
-
-```sh
-pip download --no-deps --only-binary :all: "httpx-tenacity==${VERSION}"
-gh attestation verify "httpx_tenacity-${VERSION}-py3-none-any.whl" \
-  --repo Midnighter/httpx-tenacity \
-  --signer-workflow Midnighter/httpx-tenacity/.github/workflows/release.yml
-```
-
-The command exits with status 0 when the file verifies. Add `--format json` to see the
-tag and commit it was built from. Releases up to 0.3.0 have no such attestation.
+The [tutorial](tutorial.md) walks through the basic setup, and the
+[how-to guides](how-to/configure-retries.md) cover tasks such as configuring the
+retries and using the asynchronous transports.
 
 ## Copyright
 

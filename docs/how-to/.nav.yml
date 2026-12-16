@@ -1,0 +1,11 @@
+title: How-To Guides
+nav:
+  - configure-retries.md
+  - configure-the-transport.md
+  - monitor-retries.md
+  - write-a-retry-policy.md
+  - use-tenacity-directly.md
+  - retry-concurrent-requests.md
+  - use-both-clients.md
+  - migrate-from-0.2.md
+  - verify-a-release.md
