@@ -109,13 +109,7 @@ class AsyncTenaciousTransport(httpx2.AsyncBaseTransport):
         request: httpx2.Request,
     ) -> httpx2.Response:
         """Handle an asynchronous request with retrying."""
-        fresh_retry = self._retry.copy()
-        async for attempt in fresh_retry:
-            with attempt:
-                response = await self._transport.handle_async_request(request)
-            if attempt.retry_state.outcome and not attempt.retry_state.outcome.failed:
-                attempt.retry_state.set_result(response)
-        return response  # pyrefly: ignore[unbound-name]
+        return await self._retry.copy()(self._transport.handle_async_request, request)
 
     async def __aenter__(self) -> Self:
         """Enter the composed transport and return this transport."""

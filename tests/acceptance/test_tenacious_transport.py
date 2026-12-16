@@ -17,13 +17,17 @@
 
 from __future__ import annotations
 
+import logging
+import re
 from collections import Counter, deque
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
 import pytest
+import tenacity
 
 from httpx_tenacity import SmartRetryPolicy
+from httpx_tenacity.retry_callback import is_server_side_issue
 
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -141,3 +145,58 @@ def test_server_error_retrying(http: HTTPBackend):
     assert isinstance(response, http.client.Response)
     assert response.status_code == HTTPStatus.OK
     assert len(requests) == len(SERVER_ERRORS) + 1
+
+
+def test_retry_log_names_what_is_retried(
+    http: HTTPBackend,
+    caplog: pytest.LogCaptureFixture,
+):
+    """Test that the log line before a retry names the retried call."""
+    transport, _ = make_mock_transport(
+        http,
+        {"http://example.com": [SERVER_ERRORS[3], OK]},
+    )
+
+    with (
+        caplog.at_level(logging.DEBUG, logger="httpx_tenacity"),
+        http.client.Client(
+            transport=http.integration.TenaciousTransport.create(
+                policy=SmartRetryPolicy(max_attempts=2, max_wait_seconds=1e-3),
+                transport=transport,
+            ),
+        ) as client,
+    ):
+        response = client.get("http://example.com")
+
+    assert response.status_code == HTTPStatus.OK
+    (message,) = [record.getMessage() for record in caplog.records]
+    assert re.fullmatch(
+        r"Retrying \S+\.handle_request in [\d.]+ seconds as it returned "
+        r"<Response \[503 Service Unavailable\]>\.",
+        message,
+    )
+
+
+def test_exhausted_retries_raise_retry_error(http: HTTPBackend):
+    """Test that a custom retrying instance ends in a retry error on exhaustion."""
+    transport, requests = make_mock_transport(
+        http,
+        {"http://example.com": [SERVER_ERRORS[3], SERVER_ERRORS[3]]},
+    )
+    retry = tenacity.Retrying(
+        retry=tenacity.retry_if_result(is_server_side_issue),
+        stop=tenacity.stop_after_attempt(2),
+    )
+
+    with (
+        http.client.Client(
+            transport=http.integration.TenaciousTransport(
+                retry=retry,
+                transport=transport,
+            ),
+        ) as client,
+        pytest.raises(tenacity.RetryError),
+    ):
+        client.get("http://example.com")
+
+    assert len(requests) == 2

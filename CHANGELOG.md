@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   HTTP-date, which RFC 9110 allows besides a number of seconds. It waits until that
   date, or not at all for a date in the past, and falls back to random exponential
   backoff for a value that is neither a number nor a date.
+- The DEBUG line logged before a retry names the retried call, such as
+  `Retrying httpx._transports.default.HTTPTransport.handle_request in 0.04 seconds
+  as it returned <Response [503 Service Unavailable]>.`, instead of `<unknown>`.
 
 ### Security
 
