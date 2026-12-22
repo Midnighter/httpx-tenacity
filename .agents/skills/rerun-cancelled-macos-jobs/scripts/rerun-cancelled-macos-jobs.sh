@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Makes one pass over the open Dependabot pull requests and reruns each finished
 # workflow run on the PR's head commit whose only unsuccessful jobs are cancelled
-# macOS jobs. It skips PRs and runs from forks. Prints one line per skipped PR
-# and per run that is pending, rerun, or has other unsuccessful jobs, and ends
-# with "pending: N", the number of runs that are still queued or running,
-# including the ones it reran.
+# macOS jobs that never started. It skips PRs and runs from forks. Prints one
+# line per skipped PR and per run that is pending, rerun, or has other
+# unsuccessful jobs, and ends with "pending: N", the number of runs that are
+# still queued or running, including the ones it reran. Exits non-zero when a
+# GitHub API call fails.
 #
 # Usage: rerun-cancelled-macos-jobs.sh [--dry-run] [OWNER/REPO]
 set -euo pipefail
@@ -32,23 +33,31 @@ list_runs_for_commit() {
 }
 
 # Prints "CANCELLED_MACOS OTHER_UNSUCCESSFUL ATTEMPT" for the latest attempt of
-# run $1, which is the attempt the jobs endpoint returns.
+# run $1, which is the attempt the jobs endpoint returns. CANCELLED_MACOS counts
+# cancelled macOS jobs that never started (no runner picked them up, so they
+# have no steps). A macOS job that started and was cancelled, for example by
+# its timeout, counts as OTHER_UNSUCCESSFUL.
 summarize_run_jobs() {
   gh api "repos/$repo/actions/runs/$1/jobs?per_page=100" --jq '
-    def macos: any(.labels[]; startswith("macos"));
+    def unstarted_macos:
+      .conclusion == "cancelled"
+      and any(.labels[]; startswith("macos"))
+      and (.steps | length) == 0;
     def ok: .conclusion == "success" or .conclusion == "skipped" or .conclusion == "neutral";
     [
-      ([.jobs[] | select(.conclusion == "cancelled" and macos)] | length),
-      ([.jobs[] | select((ok or (.conclusion == "cancelled" and macos)) | not)] | length),
+      ([.jobs[] | select(unstarted_macos)] | length),
+      ([.jobs[] | select((ok or unstarted_macos) | not)] | length),
       (.jobs[0].run_attempt // 1)
     ] | @tsv'
 }
 
 # Reruns the failed jobs of finished run $1 when its only unsuccessful jobs are
-# cancelled macOS jobs. $2 labels the output lines.
+# cancelled macOS jobs that never started. $2 labels the output lines.
 rerun_if_only_macos_cancelled() {
   local run=$1 label=$2 cancelled_macos other_unsuccessful attempt
   read -r cancelled_macos other_unsuccessful attempt < <(summarize_run_jobs "$run")
+  # set -e ignores a process substitution's exit status; wait reports it.
+  wait $!
   if ((cancelled_macos == 0)); then
     return
   elif ((other_unsuccessful > 0)); then
@@ -64,8 +73,13 @@ rerun_if_only_macos_cancelled() {
 
 # Checks every run on the head commit $2 of pull request $1.
 babysit_pr() {
-  local pr=$1 sha=$2 run status run_repo name label
-  while IFS=$'\t' read -r run status run_repo name; do
+  local pr=$1 sha=$2 runs entry run status run_repo name label
+  # Read all runs before checking them: the checks start process substitutions
+  # of their own, which would replace $! before a wait after the loop.
+  mapfile -t runs < <(list_runs_for_commit "$sha")
+  wait $!
+  for entry in "${runs[@]}"; do
+    IFS=$'\t' read -r run status run_repo name <<<"$entry"
     # A fork's pull request can carry the same commit; skip its runs.
     if [[ "$run_repo" != "$repo" ]]; then
       continue
@@ -77,7 +91,7 @@ babysit_pr() {
     else
       rerun_if_only_macos_cancelled "$run" "$label"
     fi
-  done < <(list_runs_for_commit "$sha")
+  done
 }
 
 main() {
@@ -85,10 +99,13 @@ main() {
     dry_run=true
     shift
   fi
-  repo="${1:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
+  # GitHub's canonical OWNER/NAME, so that comparisons with the API's names
+  # match whatever case the argument used. Fails if the repository is missing.
+  repo=$(gh repo view ${1:+"$1"} --json nameWithOwner --jq .nameWithOwner)
 
   local prs entry pr sha head_repo
   mapfile -t prs < <(list_dependabot_prs)
+  wait $!
   for entry in "${prs[@]}"; do
     read -r pr sha head_repo <<<"$entry"
     if [[ "$head_repo" != "$repo" ]]; then
