@@ -166,6 +166,10 @@ Everything runs through hatch (environments are pip-compile locked in `requireme
   `ubuntu-slim`. Jobs that call a reusable workflow cannot set `timeout-minutes`.
 - Packages that pin each other exactly (`httpx2`/`httpcore2`, `zensical`/`zensical-ui`)
   need a `groups:` entry in `.github/dependabot.yml`, or their single updates fail.
+- `rerun-unclaimed-macos-jobs.yml` reruns CI's macOS jobs that no hosted runner
+  claimed (cancelled without steps) on pull requests from this repository's branches,
+  up to 10 attempts; it skips forks. To check one run by hand, use
+  `.github/scripts/rerun-unclaimed-macos-jobs.sh --dry-run RUN_ID ATTEMPT PR_NUMBER`.
 
 ## Changes and releases
 
